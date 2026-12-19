@@ -45,9 +45,27 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const newAlias = () => pick(A1) + ' ' + pick(A2) + ' ' + (10 + Math.floor(Math.random() * 90));
 const clients = new Set();
 let waiting = [];
+let rooms = [];
+const MAXG = 8;
 const send = (c, o) => { if (c.ws.readyState === 1) c.ws.send(JSON.stringify(o)); };
 const broadcastCount = () => clients.forEach(c => send(c, { t: 'count', n: clients.size }));
+function leaveRoom(c) {
+  const r = c.room; if (!r) return;
+  c.room = null; r.members.delete(c);
+  if (!r.members.size) rooms = rooms.filter(x => x !== r);
+  else r.members.forEach(x => send(x, { t: 'note', text: c.alias + ' left', n: r.members.size }));
+}
+function joinGroup(c) {
+  unpair(c, true);
+  let r = rooms.filter(x => x.members.size < MAXG).sort((a, b) => b.members.size - a.members.size)[0];
+  if (!r) { r = { members: new Set() }; rooms.push(r); }
+  c.sid = crypto.randomBytes(4).toString('hex'); c.strikes = 0;
+  r.members.forEach(x => send(x, { t: 'note', text: c.alias + ' joined', n: r.members.size + 1 }));
+  r.members.add(c); c.room = r;
+  send(c, { t: 'joined', n: r.members.size });
+}
 function unpair(c, notify) {
+  leaveRoom(c);
   const p = c.partner; c.partner = null;
   if (p) { p.partner = null; if (notify) send(p, { t: 'left' }); }
   waiting = waiting.filter(x => x !== c);
@@ -73,23 +91,28 @@ wss.on('connection', (ws, req) => {
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
     if (!m || typeof m.t !== 'string') return;
     if (m.t === 'find') return find(c);
+    if (m.t === 'group') return joinGroup(c);
     if (m.t === 'stop') return unpair(c, true);
     if (m.t === 'typing') {
       if (c.partner && Date.now() - c.lastTy > 1000) { c.lastTy = Date.now(); send(c.partner, { t: 'typing' }); }
       return;
     }
     if (m.t === 'report') {
-      const p = c.partner; if (!p) return;
-      p.reportedBy.add(c.id); unpair(c, true);
+      let p = c.partner;
+      if (c.room) { p = null; c.room.members.forEach(x => { if (x !== c && x.sid === m.sid) p = x; }); }
+      if (!p) return;
+      p.reportedBy.add(c.id);
+      if (c.room) send(c, { t: 'note', text: 'Reported. Thank you.' }); else unpair(c, true);
       if (p.reportedBy.size >= 3) { bans.set(p.ip, Date.now() + BAN_MS); send(p, { t: 'banned' }); p.ws.close(); }
       return;
     }
     if (m.t === 'alias') {
-      c.alias = newAlias(); send(c, { t: 'alias', alias: c.alias });
+      const old = c.alias; c.alias = newAlias(); send(c, { t: 'alias', alias: c.alias });
+      if (c.room) c.room.members.forEach(x => { if (x !== c) send(x, { t: 'note', text: old + ' is now ' + c.alias }); });
       if (c.partner) send(c.partner, { t: 'partner_alias', al: c.alias });
       return;
     }
-    if (m.t !== 'msg' || !c.partner) return;
+    if (m.t !== 'msg' || (!c.partner && !c.room)) return;
     const now = Date.now(); c.tokens = Math.min(5, c.tokens + (now - c.last) / 400); c.last = now;
     if (c.tokens < 1) return; c.tokens--;
     const text = String(m.text || '').trim().slice(0, 500);
@@ -106,7 +129,9 @@ wss.on('connection', (ws, req) => {
       rp = { w: m.rp.w.replace(/[^A-Za-z0-9 ]/g, '').slice(0, 30), t: m.rp.t.slice(0, 80) };
       if (risky(rp.t)) rp.t = '[hidden]';
     }
-    send(c, { t: 'sent', text, rp }); send(c.partner, { t: 'msg', text, rp });
+    send(c, { t: 'sent', text, rp });
+    if (c.room) c.room.members.forEach(x => { if (x !== c) send(x, { t: 'msg', text, rp, al: c.alias, sid: c.sid }); });
+    else send(c.partner, { t: 'msg', text, rp });
   });
   ws.on('close', () => { clients.delete(c); unpair(c, true); broadcastCount(); });
   ws.on('error', () => {});
