@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>StrangerTalk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<style>
+:root{--paper:#f3f0e8;--grid:rgba(30,40,60,.07);--gridb:rgba(30,40,60,.14);--ink:#16181d;--mute:#6a6f7a;--line:#16181d;--hair:rgba(22,24,29,.25);--fill:#16181d;--fillink:#f3f0e8;--red:#c8372d;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;--sans:"Helvetica Neue",Helvetica,Arial,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0c2b4e;--grid:rgba(255,255,255,.06);--gridb:rgba(255,255,255,.13);--ink:#e8f1ff;--mute:#8fb0d6;--line:#e8f1ff;--hair:rgba(232,241,255,.3);--fill:#e8f1ff;--fillink:#0c2b4e;--red:#ff8a7a}}
+:root[data-theme="dark"]{--paper:#0c2b4e;--grid:rgba(255,255,255,.06);--gridb:rgba(255,255,255,.13);--ink:#e8f1ff;--mute:#8fb0d6;--line:#e8f1ff;--hair:rgba(232,241,255,.3);--fill:#e8f1ff;--fillink:#0c2b4e;--red:#ff8a7a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background-color:var(--paper);background-image:linear-gradient(var(--gridb) 1px,transparent 1px),linear-gradient(90deg,var(--gridb) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:80px 80px,80px 80px,16px 16px,16px 16px;color:var(--ink);font:15px/1.45 var(--sans)}
+#app{height:100%;max-width:820px;margin:0 auto;padding:10px;display:flex;flex-direction:column}
+.sheet{flex:1;min-height:0;display:flex;flex-direction:column;border:2px solid var(--line);outline:1px solid var(--line);outline-offset:3px;background:color-mix(in srgb,var(--paper) 88%,transparent);position:relative;margin:4px}
+.tb{display:grid;grid-template-columns:1fr auto;border-bottom:2px solid var(--line)}
+.tb>div{padding:8px 12px}
+.tb .r{border-left:1px solid var(--line);display:grid;grid-template-columns:auto auto;gap:0 14px;align-content:center;font:10px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
+.tb .r b{color:var(--ink);font-weight:600}
+.lbl{font:10px/1 var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--mute)}
+h1{margin:4px 0 0;font:600 24px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase}
+h1 span{font-weight:300}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);font:11px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.08em}
+.occ{display:flex;align-items:center;gap:7px}
+.dot{width:9px;height:9px;border:1.5px solid var(--line);border-radius:50%}
+.dot.on{background:var(--red);border-color:var(--red)}
+#status{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font:12px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+#status b{color:var(--ink)}
+#log{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:78%;padding:8px 11px 9px;border:1px solid var(--line);word-wrap:break-word;overflow-wrap:anywhere;white-space:pre-wrap;background:var(--paper);position:relative}
+.m.me{align-self:flex-end;background:var(--fill);color:var(--fillink)}
+.m.them{align-self:flex-start;border-left:4px solid var(--red)}
+.sys{align-self:center;font:11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);text-align:center;padding:2px 8px;display:flex;align-items:center;gap:10px;width:100%}
+.sys::before,.sys::after{content:"";flex:1;border-top:1px dashed var(--hair)}
+.home{margin:auto;text-align:center;padding:12px;max-width:420px}
+.home svg{width:100%;max-width:340px;height:auto;color:var(--ink);margin-bottom:10px}
+.home h2{margin:0 0 6px;font:600 16px/1.2 var(--sans);letter-spacing:.16em;text-transform:uppercase}
+.home p{color:var(--mute);margin:0 0 16px;font-size:14px}
+button{font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.12em;border:1.5px solid var(--line);background:var(--fill);color:var(--fillink);padding:11px 16px;cursor:pointer;border-radius:0}
+button.ghost{background:transparent;color:var(--ink);padding:8px 10px}
+button:hover:not(:disabled){outline:2px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.bar{display:flex;gap:0;border-top:2px solid var(--line)}
+.bar input{flex:1;min-width:0;font:14px var(--mono);color:var(--ink);background:transparent;border:0;border-right:1px solid var(--line);padding:12px;outline:none;border-radius:0}
+.bar input::placeholder{color:var(--mute);text-transform:uppercase;letter-spacing:.08em;font-size:12px}
+.bar input:focus{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.bar button{border:0}
+.note{font:10px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mute);text-align:center;padding:8px 4px 2px}
+.m{cursor:pointer}
+.who{display:block;font:9px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px;opacity:.75}
+.q{font:11px/1.35 var(--mono);border-left:3px solid var(--red);padding:3px 8px;margin:0 0 7px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:inherit;opacity:.9}
+.m.me .q{background:color-mix(in srgb,var(--fillink) 16%,transparent)}
+.rpbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-top:1px solid var(--line);font:11px/1.3 var(--mono);color:var(--mute)}
+.rpbar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ghostb{display:inline-flex;align-items:center;gap:6px}
+.ghostb b{color:var(--red)}
+.rules{text-align:left;font:12px/1.5 var(--mono);border:1px solid var(--line);padding:10px 12px;margin:0 0 12px;list-style:none}
+.rules li{padding-left:18px;position:relative;margin:4px 0}
+.rules li::before{content:"\00D7";position:absolute;left:0;color:var(--red);font-weight:700}
+.agree{display:flex;gap:8px;align-items:flex-start;text-align:left;font:12px/1.4 var(--mono);margin:0 0 14px;cursor:pointer}
+.typing{padding:4px 12px;font:11px/1.2 var(--mono);color:var(--mute);border-bottom:1px dashed var(--hair)}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+ <div class="sheet">
+  <div class="tb">
+   <div><div class="lbl">Department of Architecture &middot; Studio Hall</div><h1>Stranger<span>Talk</span></h1></div>
+   <div class="r"><span>Sheet</span><b>A-01</b><span>Scale</span><b>1 : 1</b><span>Drawn</span><b>Anonymous</b></div>
+  </div>
+  <div class="meta"><span class="ghostb">Ghost mode <b>ON</b> &middot; you are <b id="alias">&hellip;</b> <button class="ghost" id="newal" style="padding:4px 7px;font-size:10px">New alias</button></span><span class="occ"><span class="dot" id="dot"></span><span id="count">connecting&hellip;</span></span></div>
+  <div id="status"><span id="stxt">Not connected to anyone</span><span><button class="ghost hide" id="report">Report</button> <button class="ghost hide" id="next">Next</button> <button class="ghost hide" id="stop">Stop</button></span></div>
+  <div id="typing" class="typing hide"></div>
+  <div id="log">
+   <div class="home" id="home">
+    <svg viewBox="0 0 340 120" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+     <rect x="20" y="20" width="110" height="70"/><rect x="210" y="20" width="110" height="70"/>
+     <path d="M130 55h80" stroke-dasharray="4 4"/><path d="M130 45v20M210 45v20" stroke-width="3"/>
+     <path d="M20 106h110M210 106h110M20 101v10M130 101v10M210 101v10M320 101v10" stroke-width="1"/>
+     <circle cx="75" cy="55" r="10"/><circle cx="265" cy="55" r="10"/>
+     <text x="75" y="59" font-size="11" text-anchor="middle" fill="currentColor" stroke="none" font-family="monospace">A</text>
+     <text x="265" y="59" font-size="11" text-anchor="middle" fill="currentColor" stroke="none" font-family="monospace">B</text>
+     <text x="170" y="48" font-size="9" text-anchor="middle" fill="currentColor" stroke="none" font-family="monospace">OPENING</text>
+    </svg>
+    <h2>Meet a stranger</h2>
+    <p>Anonymous, one-to-one, live. Two rooms, one opening. You are paired with someone online right now.</p>
+    <ul class="rules"><li>No phone, email, links or social handles</li><li>No age, gender or sex &mdash; yours or theirs</li><li>No names, location, school or workplace</li><li>Messages that break these rules are blocked. 3 strikes and you are removed</li></ul>
+    <p style="font:11px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.06em;margin:0 0 12px">This page never shares your account, email, IP address, device, location or the link you came from.</p>
+    <label class="agree"><input type="checkbox" id="agree"> I am 18 or older and I accept the rules</label>
+    <button id="start" disabled>Start chatting</button>
+   </div>
+  </div>
+  <div class="rpbar hide" id="rp"><span id="rptxt"></span><button class="ghost" id="rpx" style="padding:4px 8px">&times;</button></div>
+   <div class="bar">
+   <input id="inp" placeholder="Annotate here&hellip;" maxlength="500" autocomplete="off" disabled>
+   <button id="send" disabled>Send</button>
+  </div>
+ </div>
+ <div class="note">Ghost mode: no names, no accounts, nothing saved &middot; 18+ only &middot; be kind &middot; never share personal details &middot; press Next if uncomfortable</div>
+</div>
+<script>
+(function(){
+var banned=false, tyTimer=null, lastTy=0, ws=null, phase='idle', partner='Stranger', myAlias='\u2026', agreed=false, ready=false, reply=null, lastText='';
+var $=function(i){return document.getElementById(i)};
+var log=$('log'), inp=$('inp'), sendB=$('send');
+function clean(v,n){return (typeof v==='string'?v:'').replace(/[^A-Za-z0-9 ]/g,'').slice(0,n||24);}
+function clearHome(){var h=$('home'); if(h) h.remove();}
+function sys(text){ clearHome(); var d=document.createElement('div'); d.className='sys'; d.textContent=text; log.appendChild(d); log.scrollTop=log.scrollHeight; }
+function addMsg(mine,alias,text,rp){
+  clearHome();
+  var d=document.createElement('div'); d.className='m '+(mine?'me':'them');
+  var w=document.createElement('span'); w.className='who'; w.textContent=mine?(alias+' \u00B7 you'):alias; d.appendChild(w);
+  if(rp){ var q=document.createElement('div'); q.className='q'; q.textContent='\u21A9 '+rp.w+': '+rp.t; d.appendChild(q); }
+  var b=document.createElement('span'); b.textContent=text; d.appendChild(b);
+  d.onclick=function(){ if(phase==='chat') setReply({w:alias,t:text.slice(0,80)}); };
+  log.appendChild(d); log.scrollTop=log.scrollHeight;
+}
+function setReply(r){ reply=r; $('rp').classList.toggle('hide',!r); if(r){ $('rptxt').textContent='Replying to '+r.w+': '+r.t; inp.focus(); } }
+$('rpx').onclick=function(){setReply(null);};
+function reset(){ log.textContent=''; setReply(null); }
+function ui(){
+  var chat=phase==='chat';
+  inp.disabled=!chat; sendB.disabled=!chat;
+  $('next').classList.toggle('hide',phase==='idle');
+  $('stop').classList.toggle('hide',phase==='idle');
+  $('report').classList.toggle('hide',phase!=='chat');
+  if(phase!=='chat') $('typing').classList.add('hide');
+  var st=$('stxt'); st.textContent='';
+  if(phase==='idle') st.textContent='Not connected to anyone';
+  else if(phase==='waiting'){ var b=document.createElement('b'); b.textContent='Looking for a stranger\u2026'; st.appendChild(b); }
+  else { st.appendChild(document.createTextNode('Chatting with ')); var c=document.createElement('b'); c.textContent=partner; st.appendChild(c); }
+  var sb=$('start'); if(sb) sb.disabled=!ready||!agreed;
+}
+function showHome(title,text){
+  reset(); var h=document.createElement('div'); h.className='home'; h.id='home';
+  var t=document.createElement('h2'); t.textContent=title; var p=document.createElement('p'); p.textContent=text;
+  var b=document.createElement('button'); b.id='start'; b.textContent='Start chatting'; b.onclick=begin;
+  h.appendChild(t); h.appendChild(p); h.appendChild(b); log.appendChild(h); ui();
+}
+function tx(o){ if(ws&&ws.readyState===1) ws.send(JSON.stringify(o)); }
+function begin(){ if(!ready||!agreed) return; reset(); phase='waiting'; sys('Looking for someone to talk to\u2026'); tx({t:'find'}); ui(); }
+function onMsg(m){
+  switch(m.t){
+    case 'hello': myAlias=clean(m.alias); $('alias').textContent=myAlias; ready=true; ui(); break;
+    case 'alias': myAlias=clean(m.alias); $('alias').textContent=myAlias; if(phase==='chat') sys('You are now '+myAlias); break;
+    case 'count': $('count').textContent=m.n+(m.n===1?' person online':' people online'); $('dot').classList.add('on'); break;
+    case 'matched': partner=clean(m.al)||'Stranger'; phase='chat'; reset(); sys('Rules: no contact info, age, gender, name or location'); sys('You are '+myAlias+' \u00B7 they are '+partner); ui(); inp.focus(); break;
+    case 'partner_alias': partner=clean(m.al)||partner; sys('The stranger is now '+partner); ui(); break;
+    case 'sent': addMsg(true,myAlias,String(m.text),m.rp||null); break;
+    case 'typing': var ty=$('typing'); ty.textContent=partner+' is typing\u2026'; ty.classList.remove('hide'); clearTimeout(tyTimer); tyTimer=setTimeout(function(){ty.classList.add('hide');},3000); break;
+    case 'banned': banned=true; phase='idle'; showHome('Access paused','Several people reported you. Try again later.'); break;
+    case 'msg': $('typing').classList.add('hide'); addMsg(false,partner,String(m.text),m.rp?{w:clean(m.rp.w,30),t:String(m.rp.t).slice(0,80)}:null); break;
+    case 'blocked': inp.value=lastText; sys('Blocked: '+clean(m.why,40)+' is not allowed. Strike '+m.strikes+' of 3.'); break;
+    case 'removed': phase='idle'; showHome('Removed','You broke the rules three times. You can start again when ready.'); break;
+    case 'left': phase='idle'; showHome('Stranger left','Ready to meet someone new?'); break;
+  }
+}
+function connect(){
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);
+  ws.onmessage=function(e){ var m; try{m=JSON.parse(e.data);}catch(x){return;} if(m&&typeof m.t==='string') onMsg(m); };
+  ws.onclose=function(){
+    if(banned) return;
+    ready=false; $('count').textContent='reconnecting\u2026'; $('dot').classList.remove('on');
+    if(phase!=='idle'){ phase='idle'; showHome('Connection lost','Check your internet, then start again.'); }
+    ui(); setTimeout(connect,2000);
+  };
+}
+function sendMsg(){
+  var t=inp.value.trim(); if(!t||phase!=='chat') return;
+  lastText=t; inp.value='';
+  var o={t:'msg',text:t.slice(0,500)}; if(reply){ o.rp={w:reply.w.slice(0,30),t:reply.t.slice(0,80)}; setReply(null); }
+  tx(o);
+}
+sendB.onclick=sendMsg;
+inp.oninput=function(){ var n=Date.now(); if(phase==='chat'&&n-lastTy>2000){ lastTy=n; tx({t:'typing'}); } };
+$('report').onclick=function(){ if(phase!=='chat') return; tx({t:'report'}); phase='idle'; showHome('Reported','Thank you. That stranger was flagged. Ready for someone new?'); };
+inp.onkeydown=function(e){ if(e.key==='Enter') sendMsg(); };
+$('start').onclick=begin;
+$('agree').onchange=function(){ agreed=this.checked; ui(); };
+$('next').onclick=function(){ reset(); phase='waiting'; sys('Looking for someone new\u2026'); tx({t:'find'}); ui(); };
+$('stop').onclick=function(){ tx({t:'stop'}); phase='idle'; showHome('Chat ended','Ready to meet someone new?'); };
+$('newal').onclick=function(){ tx({t:'alias'}); };
+ui(); connect();
+})();
+</script>
+</body>
+</html>
